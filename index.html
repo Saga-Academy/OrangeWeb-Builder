@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Orange Web Builder with Ai Integrated</title>
+<style>
+body{margin:0;font-family:Arial;background:#f0f0f0;display:flex;height:100vh;overflow:hidden;}
+.sidebar{width:250px;background:#fff;border-right:1px solid #ddd;padding:10px;overflow-y:auto;}
+.canvas{flex:1;background:linear-gradient(135deg, #f5f7fa, #c3cfe2);margin:10px;border:2px dashed #999;position:relative;overflow:auto;padding:20px;border-radius:10px;box-shadow:0 0 15px rgba(0,0,0,0.1);}
+.element{padding:6px;border:1px solid #aaa;background:#fff;margin-bottom:8px;cursor:pointer;border-radius:4px;}
+.draggable{border:1px dashed transparent;padding:10px;cursor:move;position:relative;display:inline-block;border-radius:4px;}
+.draggable.selected{border:2px solid blue;background:#e6f0ff;}
+.topbar{position:fixed;top:0;left:250px;right:0;height:50px;background:#222;color:#fff;display:flex;align-items:center;justify-content:space-between;padding:0 20px;z-index:10;border-bottom:2px solid #444;}
+button{padding:8px 12px;margin:2px;background:#222;color:#fff;border:none;cursor:pointer;border-radius:6px;transition:0.3s;}
+button:hover{background:#444;}
+#props{position:fixed;right:0;top:50px;width:230px;background:#fafafa;border-left:1px solid #ccc;padding:10px;height:calc(100vh - 50px);overflow-y:auto;}
+input[type="text"]{width:100%;padding:6px;margin-bottom:10px;border:1px solid #ccc;border-radius:4px;}
+.section{padding:30px;background:rgba(255,255,255,0.8);margin:10px 0;text-align:center;border-radius:10px;box-shadow:0 2px 6px rgba(0,0,0,0.1);}
+.card{padding:20px;border:1px solid #ccc;border-radius:10px;text-align:center;margin:10px;background:white;box-shadow:0 2px 8px rgba(0,0,0,0.1);}
+.footer{background:#222;color:#fff;padding:30px;text-align:center;margin-top:20px;border-radius:10px;}
+#contextMenu {position:absolute;background:white;border:1px solid #ccc;display:none;z-index:999;flex-direction:column;border-radius:4px;box-shadow:0 2px 6px rgba(0,0,0,0.2);}
+#contextMenu button {border:none;background:white;padding:8px;text-align:left;width:100%;border-radius:0;}
+#contextMenu button:hover {background:#eee;}
+.mode-desktop #canvas{width:100%;}
+.mode-tablet #canvas{width:768px;margin:auto;}
+.mode-mobile #canvas{width:420px;margin:auto;}
+.resizable .handle {width:10px;height:10px;background:#000;position:absolute;right:-5px;bottom:-5px;cursor:nwse-resize;border-radius:2px;}
+#gallery img{margin:4px;cursor:pointer;width:60px;border-radius:4px;}
+</style>
+</head>
+<body>
+
+<div class="sidebar">
+<h3>Elements</h3>
+<div class="element" onclick="addElement('<h1 class=draggable style=\'color:#222\'>Heading Title</h1>')">Heading (H1)</div>
+<div class="element" onclick="addElement('<h2 class=draggable style=\'color:#333\'>Sub Heading</h2>')">Heading (H2)</div>
+<div class="element" onclick="addElement('<p class=draggable style=\'color:#555\'>This is a paragraph block.</p>')">Paragraph</div>
+<div class="element" onclick="addElement('<button class=draggable style=\'background:#ff6600;color:white;padding:10px 20px;border-radius:6px\'>Click Me</button>')">Button</div>
+<div class="element" onclick="addElement('<img class=draggable src=https://via.placeholder.com/400 width=400 style=\'border-radius:6px;\'>')">Image</div>
+<div class="element" onclick="addElement('<input class=draggable type=text placeholder=Enter... style=\'padding:6px;border-radius:4px;border:1px solid #ccc;width:100%\'>')">Input Field</div>
+<div class="element" onclick="addElement('<iframe class=draggable width=560 height=315 src=https://www.youtube.com/embed/dQw4w9WgXcQ style=\'border-radius:6px;\'></iframe>')">Video Embed</div>
+<div class="element" onclick="addElement('<div class=section draggable style=\'background:rgba(255,255,255,0.9);padding:40px;border-radius:10px;\'>Section Area</div>')">Section Box</div>
+<div class="element" onclick="addElement('<div class=card draggable><h3>Card Title</h3><p>Description here...</p></div>')">Card Box</div>
+<div class="element" onclick="addElement('<div class=footer draggable>Footer Area © 2025</div>')">Footer</div>
+
+<hr>
+<h3>Templates</h3>
+<button onclick="loadTemplate(0)">Landing Page</button>
+<button onclick="loadTemplate(1)">Business Page</button>
+<button onclick="loadTemplate(2)">Portfolio</button>
+<hr>
+<h3>Upload / Gallery</h3>
+<input type="file" id="imgUpload" onchange="uploadImg()" accept="image/*">
+<button onclick="addFromLibrary()">🖼 Gallery</button>
+<div id="gallery"></div>
+</div>
+
+<div class="topbar">
+📌 Orange Web Builder
+<div>
+<button onclick="downloadZIP()">Export ZIP</button>
+<button onclick="localSave()">Save</button>
+<button onclick="localLoad()">Load</button>
+<button onclick="setMode('desktop')">Desktop</button>
+<button onclick="setMode('tablet')">Tablet</button>
+<button onclick="setMode('mobile')">Mobile</button>
+</div>
+</div>
+
+<div id="canvas" class="canvas"></div>
+
+<div id="props">
+<h3>Properties</h3>
+<input type="text" id="propText" placeholder="Text" oninput="updateText()">
+<input type="text" id="propBG" placeholder="Background Color" oninput="updateBG()">
+<input type="text" id="propW" placeholder="Width (px or %)" oninput="updateW()">
+<input type="text" id="propH" placeholder="Height (px)" oninput="updateH()">
+<button onclick="deleteEl()">Delete</button>
+</div>
+
+<div id="contextMenu">
+  <button onclick="duplicateEl()">Duplicate</button>
+  <button onclick="deleteEl()">Delete</button>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.7.1/jszip.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/file-saver@2.0.5/dist/FileSaver.min.js"></script>
+
+<script>
+let selected=null;
+let images=[];
+
+function addElement(html){
+    const el = document.createElement("div");
+    el.innerHTML = html;
+    const node = el.firstChild;
+    document.getElementById("canvas").appendChild(node);
+    activate(node);
+}
+
+function activate(el){
+    el.onclick = () => { selected = el; highlight(); };
+    el.classList.add("draggable");
+}
+
+function highlight(){
+    document.querySelectorAll(".draggable").forEach(x=>x.classList.remove("selected"));
+    if(selected) selected.classList.add("selected");
+    document.getElementById("propText").value = selected.innerText || "";
+}
+
+function updateText(){ if(selected) selected.innerText = propText.value; }
+function updateBG(){ if(selected) selected.style.background = propBG.value; }
+function updateW(){ if(selected) selected.style.width = propW.value; }
+function updateH(){ if(selected) selected.style.height = propH.value; }
+function deleteEl(){ if(selected) selected.remove(); selected=null; }
+function duplicateEl(){ if(selected){ let copy=selected.cloneNode(true); copy.classList.add("draggable"); selected.after(copy); } }
+
+document.addEventListener("contextmenu", e=>{
+    if(e.target.classList.contains("draggable")){
+        e.preventDefault();
+        selected=e.target;
+        const menu=document.getElementById("contextMenu");
+        menu.style.display="flex";
+        menu.style.left=e.pageX+"px";
+        menu.style.top=e.pageY+"px";
+    }
+});
+document.addEventListener("click",()=>document.getElementById("contextMenu").style.display="none");
+
+function setMode(type){
+  document.body.classList.remove("mode-desktop","mode-tablet","mode-mobile");
+  document.body.classList.add("mode-" + type);
+}
+setMode('desktop');
+
+function uploadImg(){
+  const file=document.getElementById("imgUpload").files[0];
+  const reader=new FileReader();
+  reader.onload = e=>{
+      images.push(e.target.result);
+      renderGallery();
+      addElement(`<img class='draggable' src="${e.target.result}" style="max-width:100%;border-radius:6px;">`);
+  };
+  reader.readAsDataURL(file);
+}
+
+function renderGallery(){
+  const gallery=document.getElementById("gallery");
+  gallery.innerHTML="";
+  images.forEach(src=>{
+    const img=document.createElement("img");
+    img.src=src;
+    img.onclick=()=>addElement(`<img class='draggable' src="${src}" style="max-width:100%;border-radius:6px;">`);
+    gallery.appendChild(img);
+  });
+}
+
+function addFromLibrary(){ renderGallery(); }
+
+const templates=[
+{
+html:`<section class="section draggable" style="background:linear-gradient(90deg,#ff9a9e,#fad0c4);color:#222;padding:80px;text-align:center;border-radius:10px;">
+  <h1 class="draggable" style="font-size:48px;">We Build Modern Websites</h1>
+  <p class="draggable" style="font-size:20px;">Professional, clean, responsive, and fast websites for your business.</p>
+  <button class="draggable" style="padding:14px 30px;background:#ff6600;border-radius:8px;color:white;">Get Started</button>
+</section>
+<section class="section draggable" style="background:rgba(255,255,255,0.9);padding:60px;text-align:center;border-radius:10px;">
+  <h2 class="draggable">Our Services</h2>
+  <div class="draggable" style="display:flex;gap:20px;justify-content:center;margin-top:20px;">
+    <div class="card draggable" style="width:250px;"><h3>Web Design</h3><p>Clean modern UI</p></div>
+    <div class="card draggable" style="width:250px;"><h3>Branding</h3><p>Identity and style</p></div>
+    <div class="card draggable" style="width:250px;"><h3>Automation</h3><p>AI & bots upgrade</p></div>
+  </div>
+</section>
+<section class="section draggable" style="background:rgba(243,243,243,0.8);padding:60px;text-align:center;border-radius:10px;">
+  <h2 class="draggable">About Us</h2>
+  <p class="draggable" style="max-width:600px;margin:auto;">
+    We are a creative digital team crafting beautiful websites and powerful brand identities.
+  </p>
+</section>
+<section class="section draggable" style="background:linear-gradient(90deg,#a1c4fd,#c2e9fb);color:#222;padding:60px;text-align:center;border-radius:10px;">
+  <h2 class="draggable">Ready To Start Your Project?</h2>
+  <button class="draggable" style="padding:14px 30px;background:#222;color:white;border-radius:8px;">Contact Us</button>
+</section>
+<footer class="footer draggable" style="border-radius:10px;">© 2025 Your Agency Name - All Rights Reserved</footer>`
+},
+{html:`<h1 class=draggable>Landing Hero Title</h1><p class=draggable>Welcome to my website</p><button class=draggable>Get Started</button>`},
+{html:`<h1 class=draggable>Business Services</h1><div class=card draggable><h3>Service One</h3></div><div class=card draggable><h3>Service Two</h3></div>`},
+{html:`<h1 class=draggable>My Portfolio</h1><img class=draggable src=https://via.placeholder.com/600>`}
+];
+
+function loadTemplate(index){
+    const tpl=templates[index];
+    if(tpl) document.getElementById("canvas").innerHTML=tpl.html;
+    document.querySelectorAll("#canvas *").forEach(el=>activate(el));
+}
+
+function downloadZIP(){
+    const zip = new JSZip();
+    const html=document.getElementById("canvas").innerHTML;
+    const file=`<!DOCTYPE html><html><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Page</title></head><body>${html}</body></html>`;
+    zip.file("index.html", file);
+    zip.generateAsync({type:"blob"}).then(content=>saveAs(content,"website.zip"));
+}
+
+function localSave(){ localStorage.setItem("builderSave",canvas.innerHTML); alert("Saved!"); }
+function localLoad(){ canvas.innerHTML=localStorage.getItem("builderSave"); canvas.querySelectorAll("*").forEach(el=>activate(el)); }
+</script>
+</body>
+</html>
